@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Gaussian regression: model variants and severe contamination</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Gaussian regression: model variants and
+severe contamination</h1>
+
+
+
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(bayesSampleMix)</span></code></pre></div>
+<div id="model-and-algorithm" class="section level2">
+<h2>Model and algorithm</h2>
+<p>The target model is <span class="math inline">\(y = x&#39;\beta +
+\varepsilon\)</span>, <span class="math inline">\(\varepsilon \sim
+N(0,\sigma^2)\)</span>, with priors <span class="math inline">\(\beta
+\sim N(0, 25 I)\)</span> and <span class="math inline">\(\sigma^2 \sim
+IG(2, 1)\)</span> (see <code>?mixture_prior</code>). All full
+conditionals are conjugate, so the sampler is a pure Gibbs sampler:</p>
+<ol style="list-style-type: decimal">
+<li><span class="math inline">\(z_j \mid \cdot\)</span> — Bernoulli,
+from the ratio of the two component densities;</li>
+<li><span class="math inline">\(\pi \mid z\)</span> — Beta;</li>
+<li><span class="math inline">\(\beta, \sigma^2 \mid \cdot\)</span> —
+normal / inverse-gamma given the P sample and the NP units with <span class="math inline">\(z_j = 1\)</span>;</li>
+<li>contaminating component — <span class="math inline">\(\mu_0,
+\tau^2\)</span> (M0, Mjoint) or a rival regression <span class="math inline">\(\beta_{bad}, \sigma^2_{bad}\)</span> (M1).</li>
+</ol>
+</div>
+<div id="data-with-50-severe-contamination" class="section level2">
+<h2>Data with 50% severe contamination</h2>
+<p>Half of the NP units have covariates centred at 10 (far outside the P
+support) and outcomes around <span class="math inline">\(-50\)</span>,
+unrelated to the target regression <span class="math inline">\(y = 2 +
+5x\)</span>.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">simulate_mixture_data</span>(<span class="st">&quot;gaussian&quot;</span>, <span class="at">n_prob =</span> <span class="dv">100</span>, <span class="at">n_nonprob =</span> <span class="dv">200</span>,</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>                           <span class="at">contamination =</span> <span class="fl">0.5</span>, <span class="at">beta =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">5</span>),</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>                           <span class="at">bad_beta =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">50</span>, <span class="dv">0</span>), <span class="at">x_shift =</span> <span class="dv">10</span>, <span class="at">seed =</span> <span class="dv">123</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">plot</span>(y <span class="sc">~</span> x1, <span class="at">data =</span> d<span class="sc">$</span>nonprob, <span class="at">col =</span> <span class="fu">ifelse</span>(contaminated <span class="sc">==</span> <span class="dv">1</span>, <span class="st">&quot;firebrick&quot;</span>, <span class="st">&quot;grey40&quot;</span>),</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>     <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">cex =</span> <span class="fl">0.6</span>, <span class="at">main =</span> <span class="st">&quot;NP sample (red = contaminated)&quot;</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="fu">points</span>(y <span class="sc">~</span> x1, <span class="at">data =</span> d<span class="sc">$</span>prob, <span class="at">col =</span> <span class="st">&quot;steelblue&quot;</span>, <span class="at">pch =</span> <span class="dv">3</span>, <span class="at">cex =</span> <span class="fl">0.6</span>)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>fits <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">c</span>(<span class="at">M0 =</span> <span class="st">&quot;M0&quot;</span>, <span class="at">Mjoint =</span> <span class="st">&quot;Mjoint&quot;</span>, <span class="at">M1 =</span> <span class="st">&quot;M1&quot;</span>), <span class="cf">function</span>(m)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="fu">mixture_fit</span>(y <span class="sc">~</span> x1, d<span class="sc">$</span>prob, d<span class="sc">$</span>nonprob, <span class="at">model =</span> m,</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>              <span class="at">n_iter =</span> <span class="dv">2000</span>, <span class="at">burnin =</span> <span class="dv">1000</span>, <span class="at">seed =</span> <span class="dv">1</span>))</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>pooled <span class="ot">&lt;-</span> <span class="fu">baseline_fit</span>(y <span class="sc">~</span> x1, <span class="fu">rbind</span>(d<span class="sc">$</span>prob, d<span class="sc">$</span>nonprob[<span class="fu">names</span>(d<span class="sc">$</span>prob)]),</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>                       <span class="at">n_iter =</span> <span class="dv">2000</span>, <span class="at">burnin =</span> <span class="dv">1000</span>, <span class="at">seed =</span> <span class="dv">1</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">truth =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">5</span>), <span class="at">naive_pooled =</span> <span class="fu">coef</span>(pooled), <span class="fu">t</span>(<span class="fu">sapply</span>(fits, coef)))</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt;              (Intercept)        x1</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; truth           2.000000  5.000000</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; naive_pooled    1.833503 -4.918666</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; M0              1.935399  4.952606</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; Mjoint          1.935399  4.952606</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; M1              1.933122  4.948577</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="fu">sapply</span>(fits, contamination)</span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt;               M0    Mjoint        M1</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; mean   0.5004272 0.5004272 0.5000318</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt; median 0.5007562 0.5007562 0.5000086</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; lower  0.4369659 0.4369659 0.4335658</span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt; upper  0.5687666 0.5687666 0.5722262</span></span></code></pre></div>
+<p>With such strong separation all three variants identify the
+contaminated units; naive pooling produces a meaningless fit.
+(<code>M0</code> and <code>Mjoint</code> even give identical draws here:
+the outcomes alone classify every unit with probability 0 or 1 to
+machine precision, so with the same seed both chains make exactly the
+same allocations.)</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>s <span class="ot">&lt;-</span> <span class="fu">filter_scores</span>(fits<span class="sc">$</span>Mjoint)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">range</span>(s[d<span class="sc">$</span>nonprob<span class="sc">$</span>contaminated <span class="sc">==</span> <span class="dv">1</span>])</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt; [1] 0 0</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="fu">range</span>(s[d<span class="sc">$</span>nonprob<span class="sc">$</span>contaminated <span class="sc">==</span> <span class="dv">0</span>])</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; [1] 1 1</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="fu">plot</span>(fits<span class="sc">$</span>Mjoint, <span class="at">type =</span> <span class="st">&quot;contamination&quot;</span>)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+<p>The posterior of <span class="math inline">\(1-\pi\)</span> is
+centred near 0.5 but has genuine spread: it is a population-level
+parameter. The fraction of the <em>observed</em> NP units that are
+contaminated is reported separately:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">summary</span>(fits<span class="sc">$</span>Mjoint)<span class="sc">$</span>contamination</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="co">#&gt;                             mean         sd      2.5%       50%     97.5%</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt; contamination          0.5004272 0.03440216 0.4369659 0.5007562 0.5687666</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; contamination_realized 0.5000000 0.00000000 0.5000000 0.5000000 0.5000000</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt;                             ess        mcse</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt; contamination          1030.616 0.001071611</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt; contamination_realized       NA          NA</span></span></code></pre></div>
+</div>
+<div id="when-does-the-covariate-term-matter" class="section level2">
+<h2>When does the covariate term matter?</h2>
+<p><code>Mjoint</code> adds information from the covariates. When
+contaminated units differ only moderately in their outcomes but lie away
+from the P covariate distribution, the leverage term sharpens
+classification. Compare filter-score AUCs on a harder design, in which
+the contaminating regression <span class="math inline">\(y = 4 +
+3x\)</span> crosses the target line <span class="math inline">\(y = 2 +
+5x\)</span> at <span class="math inline">\(x = 1\)</span>, inside the
+region where contaminated covariates are concentrated:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>d2 <span class="ot">&lt;-</span> <span class="fu">simulate_mixture_data</span>(<span class="st">&quot;gaussian&quot;</span>, <span class="at">n_prob =</span> <span class="dv">150</span>, <span class="at">n_nonprob =</span> <span class="dv">300</span>,</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>                            <span class="at">contamination =</span> <span class="fl">0.3</span>, <span class="at">beta =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">5</span>),</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>                            <span class="at">bad_beta =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">3</span>), <span class="at">x_shift =</span> <span class="dv">2</span>, <span class="at">seed =</span> <span class="dv">7</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>f0 <span class="ot">&lt;-</span> <span class="fu">mixture_fit</span>(y <span class="sc">~</span> x1, d2<span class="sc">$</span>prob, d2<span class="sc">$</span>nonprob, <span class="at">model =</span> <span class="st">&quot;M0&quot;</span>,</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>                  <span class="at">n_iter =</span> <span class="dv">2000</span>, <span class="at">burnin =</span> <span class="dv">1000</span>, <span class="at">seed =</span> <span class="dv">1</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>fj <span class="ot">&lt;-</span> <span class="fu">mixture_fit</span>(y <span class="sc">~</span> x1, d2<span class="sc">$</span>prob, d2<span class="sc">$</span>nonprob, <span class="at">model =</span> <span class="st">&quot;Mjoint&quot;</span>,</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>                  <span class="at">n_iter =</span> <span class="dv">2000</span>, <span class="at">burnin =</span> <span class="dv">1000</span>, <span class="at">seed =</span> <span class="dv">1</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>labels <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">-</span> d2<span class="sc">$</span>nonprob<span class="sc">$</span>contaminated</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="fu">c</span>(<span class="at">M0 =</span> <span class="fu">filter_auc</span>(labels, <span class="fu">filter_scores</span>(f0)),</span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>  <span class="at">Mjoint =</span> <span class="fu">filter_auc</span>(labels, <span class="fu">filter_scores</span>(fj)))</span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt;        M0    Mjoint </span></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt; 0.8738624 0.9342857</span></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">truth =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">5</span>), <span class="at">M0 =</span> <span class="fu">coef</span>(f0), <span class="at">Mjoint =</span> <span class="fu">coef</span>(fj))</span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="co">#&gt;        (Intercept)       x1</span></span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt; truth     2.000000 5.000000</span></span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt; M0        1.870961 4.371100</span></span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co">#&gt; Mjoint    1.945880 4.809154</span></span></code></pre></div>
+<p>The covariate term improves both classification and the coefficient
+estimates, but some bias remains: contaminated units close to the
+crossing point are genuinely indistinguishable from compatible ones. No
+filter can remove contamination that is observationally equivalent to
+the target model — which is also why such units do little harm.</p>
+</div>
+<div id="settings-worth-knowing" class="section level2">
+<h2>Settings worth knowing</h2>
+<ul>
+<li><code>mixture_control(c_infl = )</code> controls how much more
+dispersed contaminated covariates are assumed to be (default 4 for the
+Gaussian family).</li>
+<li><code>mixture_prior(pi_shape1, pi_shape2)</code> encodes prior
+beliefs about the NP sample’s reliability.</li>
+<li>For model <code>&quot;M1&quot;</code>,
+<code>mixture_control(m1_update = &quot;original&quot;)</code> reproduces the
+original research code, which ignored the units allocated to the rival
+regression when there were at most <span class="math inline">\(p +
+1\)</span> of them; the default <code>&quot;exact&quot;</code> uses the correct
+full conditional.</li>
+<li>Posterior draws for further analysis:
+<code>as.matrix(fit, &quot;all&quot;)</code>, e.g.
+<code>coda::mcmc(as.matrix(fit))</code>.</li>
+</ul>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

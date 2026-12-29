@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Poisson regression for counts</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Poisson regression for counts</h1>
+
+
+
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(bayesSampleMix)</span></code></pre></div>
+<div id="model-and-algorithm" class="section level2">
+<h2>Model and algorithm</h2>
+<p>The target model is <span class="math inline">\(y \sim
+\text{Poisson}(\exp(x&#39;\beta))\)</span>. Contaminated units follow
+Poisson(<span class="math inline">\(\lambda_0\)</span>) with <span class="math inline">\(\lambda_0 \sim \text{Gamma}(1, 1)\)</span> under
+<code>M0</code>/<code>Mjoint</code>, or a rival Poisson regression under
+<code>M1</code>.</p>
+<p>The log link has no convenient conjugate augmentation, so <span class="math inline">\(\beta\)</span> is updated by a Metropolis–Hastings
+step whose proposal is the Laplace (Gaussian) approximation to its full
+conditional: Newton/IRLS iterations
+(<code>mixture_control(irls_steps = 3)</code>) started at the current
+value locate the mode, and the proposal covariance is the inverse
+negative Hessian there. Once the Newton iterations converge, the
+proposal does not depend on the current state and the step is an exact
+independence sampler with high acceptance. The acceptance rate is
+reported by <code>summary()</code>.</p>
+</div>
+<div id="example" class="section level2">
+<h2>Example</h2>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>beta <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">1.2</span>, <span class="fl">0.5</span>, <span class="sc">-</span><span class="fl">0.4</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">simulate_mixture_data</span>(<span class="st">&quot;poisson&quot;</span>, <span class="at">n_prob =</span> <span class="dv">300</span>, <span class="at">n_nonprob =</span> <span class="dv">300</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>                           <span class="at">contamination =</span> <span class="fl">0.25</span>, <span class="at">beta =</span> beta, <span class="at">x_shift =</span> <span class="dv">2</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>                           <span class="at">seed =</span> <span class="dv">301</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">mixture_fit</span>(y <span class="sc">~</span> x1 <span class="sc">+</span> x2, d<span class="sc">$</span>prob, d<span class="sc">$</span>nonprob, <span class="at">family =</span> <span class="st">&quot;poisson&quot;</span>,</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>                   <span class="at">n_iter =</span> <span class="dv">1500</span>, <span class="at">burnin =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">1</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>pooled <span class="ot">&lt;-</span> <span class="fu">baseline_fit</span>(y <span class="sc">~</span> x1 <span class="sc">+</span> x2, <span class="fu">rbind</span>(d<span class="sc">$</span>prob, d<span class="sc">$</span>nonprob[<span class="fu">names</span>(d<span class="sc">$</span>prob)]),</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>                       <span class="at">family =</span> <span class="st">&quot;poisson&quot;</span>, <span class="at">n_iter =</span> <span class="dv">1500</span>, <span class="at">burnin =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">1</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">truth =</span> beta, <span class="at">naive_pooled =</span> <span class="fu">coef</span>(pooled), <span class="at">mixture =</span> <span class="fu">coef</span>(fit))</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt;              (Intercept)        x1         x2</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; truth           1.200000 0.5000000 -0.4000000</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; naive_pooled    1.287587 0.3150918 -0.3425359</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; mixture         1.187216 0.4714149 -0.4633464</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="fu">summary</span>(fit)</span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; Bayesian contamination-mixture fit (bayesSampleMix)</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; Call: mixture_fit(formula = y ~ x1 + x2, prob_data = d$prob, nonprob_data = d$nonprob, </span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt;     family = &quot;poisson&quot;, n_iter = 1500, burnin = 500, seed = 1)</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; Family:  Poisson (log link)</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; Model:   Mjoint (contaminating density + covariate leverage term)</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt; Leverage covariates: x1, x2  (inflation c = 2.5)</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; Samples: n_P = 300, n_NP = 300</span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt; MCMC:    1500 iterations, burn-in 500, thin 1 -&gt; 1000 draws</span></span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt; Metropolis-Hastings acceptance rate (target block): 0.979</span></span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="co">#&gt; Target-model coefficients (posterior; 95% credible intervals):</span></span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">#&gt;               mean     sd   2.5%    50%  97.5% ess     mcse</span></span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt; (Intercept)  1.190 0.0289  1.130  1.190  1.240 646 0.001140</span></span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt; x1           0.471 0.0247  0.425  0.472  0.521 820 0.000861</span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt; x2          -0.463 0.0222 -0.508 -0.463 -0.421 715 0.000832</span></span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="co">#&gt; Contamination:</span></span>
+<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="co">#&gt;                         mean     sd  2.5%   50% 97.5% ess    mcse</span></span>
+<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a><span class="co">#&gt; contamination          0.338 0.0393 0.261 0.338 0.419 315 0.00222</span></span>
+<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a><span class="co">#&gt; contamination_realized 0.337 0.0307 0.280 0.337 0.400 289 0.00181</span></span>
+<span id="cb3-31"><a href="#cb3-31" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-32"><a href="#cb3-32" tabindex="-1"></a><span class="co">#&gt; Filter scores of NP units (s_j = posterior P(compatible)):</span></span>
+<span id="cb3-33"><a href="#cb3-33" tabindex="-1"></a><span class="co">#&gt;   expected compatible units: 198.7 of 300; units with s_j &lt; 0.5: 71; mean entropy: 0.393</span></span></code></pre></div>
+<p>The target coefficients are recovered, while naive pooling attenuates
+them. As in the logistic case, the contamination fraction is
+over-estimated (true value 0.25): the background Poisson(<span class="math inline">\(\lambda_0\)</span>) density also describes many
+compatible units reasonably well, and the <code>Mjoint</code> covariate
+term allocates some compatible units in the tails of the P covariate
+distribution to the contaminating component. In 10 simulated data sets
+of this design the posterior mean of <span class="math inline">\(1-\pi\)</span> averaged about 0.40 under both
+<code>M0</code> and <code>Mjoint</code>, but about 0.26 under
+<code>M1</code>, whose rival regression matches the contaminating
+mechanism used here. The error is conservative (it reduces precision,
+not accuracy of the target coefficients). Contaminated units whose
+counts happen to be consistent with the target model (their mean
+function intersects the target mean function) cannot be identified,
+which limits the AUC:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">filter_auc</span>(<span class="dv">1</span> <span class="sc">-</span> d<span class="sc">$</span>nonprob<span class="sc">$</span>contaminated, <span class="fu">filter_scores</span>(fit))</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co">#&gt; [1] 0.937837</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">plot</span>(fit, <span class="at">type =</span> <span class="st">&quot;scores&quot;</span>)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+<p>Posterior expected counts for new covariate values:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">predict</span>(fit, <span class="fu">data.frame</span>(<span class="at">x1 =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">1</span>), <span class="at">x2 =</span> <span class="dv">0</span>))</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="co">#&gt;        fit      lwr      upr</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt; 1 2.047859 1.877229 2.229083</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; 2 3.279309 3.091519 3.460982</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt; 3 5.254459 4.958817 5.559524</span></span></code></pre></div>
+</div>
+<div id="sensitivity-to-the-irls-setting" class="section level2">
+<h2>Sensitivity to the IRLS setting</h2>
+<p>The original implementation used three Newton steps. Increasing them
+makes the proposal state-independent to numerical precision; on
+well-behaved data the results are essentially identical:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>fit25 <span class="ot">&lt;-</span> <span class="fu">mixture_fit</span>(y <span class="sc">~</span> x1 <span class="sc">+</span> x2, d<span class="sc">$</span>prob, d<span class="sc">$</span>nonprob, <span class="at">family =</span> <span class="st">&quot;poisson&quot;</span>,</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>                     <span class="at">n_iter =</span> <span class="dv">1500</span>, <span class="at">burnin =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">1</span>,</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>                     <span class="at">control =</span> <span class="fu">mixture_control</span>(<span class="at">irls_steps =</span> <span class="dv">25</span>))</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">irls_3 =</span> <span class="fu">coef</span>(fit), <span class="at">irls_25 =</span> <span class="fu">coef</span>(fit25))</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt;         (Intercept)        x1         x2</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt; irls_3     1.187216 0.4714149 -0.4633464</span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt; irls_25    1.187216 0.4714149 -0.4633464</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="fu">c</span>(<span class="at">irls_3 =</span> fit<span class="sc">$</span>acceptance, <span class="at">irls_25 =</span> fit25<span class="sc">$</span>acceptance)</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt;  irls_3 irls_25 </span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co">#&gt;   0.979   0.979</span></span></code></pre></div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
